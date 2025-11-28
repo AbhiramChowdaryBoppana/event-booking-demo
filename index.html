@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Event Booking Demo</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+      body { font-family: system-ui, sans-serif; padding: 20px; }
+      .card { display:flex; justify-content:space-between; padding:10px; border:1px solid #ddd; border-radius:6px }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useMemo, useCallback, useRef } = React;
+
+      function EventBookingPortal(){
+        const [useLargeList,setUseLargeList] = useState(false);
+        const [bookedIds,setBookedIds] = useState(()=> new Set());
+        const [unrelatedToggle,setUnrelatedToggle] = useState(false);
+
+        const events = useMemo(()=>{
+          const size = useLargeList ? 200 : 5;
+          return Array.from({length:size},(_,i)=>({id:i+1,title:`Event ${i+1}`}));
+        },[useLargeList]);
+
+        const handleBook = useCallback((id)=>{
+          setBookedIds(prev=>{ const next = new Set(prev); next.add(id); return next; });
+        },[]);
+
+        const summary = useMemo(()=>`${bookedIds.size} booked`,[bookedIds.size]);
+
+        return (
+          <div style={{maxWidth:900,margin:'0 auto'}}>
+            <h2>Event Booking</h2>
+            <div style={{display:'flex',gap:8,marginBottom:12}}>
+              <button onClick={()=>setUnrelatedToggle(s=>!s)}>Toggle</button>
+              <button onClick={()=>alert(`Booked IDs: ${Array.from(bookedIds).join(', ') || '(none)'}`)}>Show booked</button>
+              <button onClick={()=>setUseLargeList(s=>!s)}>Toggle list ({events.length})</button>
+              <div style={{marginLeft:'auto'}}>Summary: {summary}</div>
+            </div>
+
+            <div style={{display:'grid',gap:10}}>
+              {events.map(e=> (
+                <EventCard key={e.id} event={e} onBook={handleBook} isBooked={bookedIds.has(e.id)} />
+              ))}
+            </div>
+          </div>
+        );
+      }
+
+      const EventCard = React.memo(function({event,onBook,isBooked}){
+        console.count(`Render ${event.id}`);
+        const prevOnBook = useRef();
+        useRef();
+        return (
+          <div className="card">
+            <div>
+              <div style={{fontWeight:600}}>{event.title}</div>
+              <div style={{fontSize:12}}>{event.id}</div>
+            </div>
+            <div style={{display:'flex',gap:8}}>
+              <button onClick={()=>onBook(event.id)}>Book</button>
+              <div style={{fontSize:12}}>{isBooked ? 'Booked' : '—'}</div>
+            </div>
+          </div>
+        );
+      });
+
+      ReactDOM.createRoot(document.getElementById('root')).render(<EventBookingPortal/>);
+    </script>
+  </body>
+</html>
